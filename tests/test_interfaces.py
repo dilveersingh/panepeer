@@ -74,6 +74,7 @@ def test_stdio():
     for name, arguments in [
         ("register", {"name": "one"}),
         ("send", {"to": "one", "message": "hello"}),
+        ("inbox_count", {}),
         ("inbox", {}),
     ]:
         requests.append(("tools/call", {"name": "relay_" + name, "arguments": arguments}))
@@ -92,7 +93,8 @@ def test_stdio():
     )
     results = [json.loads(line)["result"] for line in proc.stdout.splitlines()]
     assert results[0]["protocolVersion"] == "2025-06-18"
-    assert len(results[1]["tools"]) == 20
+    assert len(results[1]["tools"]) == 21
+    assert json.loads(results[-2]["content"][0]["text"]) == {"unread": 1}
     assert json.loads(results[-1]["content"][0]["text"])["data"][0]["message"] == "hello"
 
 
@@ -117,3 +119,4 @@ def test_cli():
     assert run("--as", "b", "inbox")[0]["id"] == key
     run("--as", "b", "ack", key)
     assert not run("--as", "b", "inbox")
+    assert run("--as", "b", "inbox-count") == {"unread": 0}

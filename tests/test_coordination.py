@@ -22,6 +22,19 @@ def pair(tmp_path, monkeypatch):
     return a, b
 
 
+def test_inbox_count_includes_all_pages_without_reading_messages(pair):
+    sender, reader = pair
+    assert reader.call("inbox_count") == {"unread": 0}
+    for i in range(12):
+        sender.call("send", to="web", message=f"private {i}")
+    assert reader.call("inbox_count") == {"unread": 12}
+    page = reader.call("inbox")
+    assert len(page) == 10
+    for message in page:
+        reader.call("ack", id=message["id"])
+    assert reader.call("inbox_count") == {"unread": 2}
+
+
 def test_deps(pair):
     a, b = pair
     first = a.call("task_add", title="API")
@@ -177,7 +190,7 @@ def test_mcp_optional(pair):
         pair[0], {"name": "relay_task_add", "arguments": {"title": "x", "priority": "high"}}
     )
     assert json.loads(data["content"][0]["text"])["data"]["priority"] == "high"
-    assert len({schema(k)["name"] for k in TOOLS}) == 20
+    assert len({schema(k)["name"] for k in TOOLS}) == 21
     with pytest.raises(ValueError):
         invoke(
             pair[0], {"name": "relay_task_add", "arguments": {"title": "x", "owner": "spoof"}}
@@ -197,4 +210,4 @@ def test_plugin(tmp_path):
         cwd=tmp_path,
         env={**os.environ, "PANEPEER_DIR": str(tmp_path)},
     )
-    assert len(json.loads(out)["result"]["tools"]) == 20
+    assert len(json.loads(out)["result"]["tools"]) == 21

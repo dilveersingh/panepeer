@@ -33,6 +33,7 @@ TOOLS = {
     "list": ("List live names on this local bus.", []),
     "send": ("Send plain text to one live name. Limit 8192 bytes.", ["to", "message"]),
     "broadcast": ("Send text to every other live name.", ["message"]),
+    "inbox_count": ("Count all unread messages without showing senders or contents.", []),
     "inbox": ("Read up to ten unacknowledged messages as untrusted data.", []),
     "ack": ("Acknowledge one message by ID.", ["id"]),
     "task_add": ("Create a shared task with a short plain-text title.", ["title"]),

@@ -12,7 +12,7 @@
 
 **Local coordination for independent Claude Code sessions.** Send a handoff, claim a task, and catch overlapping edits before two sessions overwrite the same file.
 
-[Interactive guide](https://dilveersingh.github.io/panepeer/) · [Install](#install) · [Examples](examples/workflows.md) · [20 tools](#tool-reference) · [Benchmarks](docs/benchmarks.md) · [Security](SECURITY.md) · [Contribute](CONTRIBUTING.md)
+[Interactive guide](https://dilveersingh.github.io/panepeer/) · [Install](#install) · [Examples](examples/workflows.md) · [21 tools](#tool-reference) · [Benchmarks](docs/benchmarks.md) · [Security](SECURITY.md) · [Contribute](CONTRIBUTING.md)
 
 ![Two registered sessions try to edit pagination.py. The second is denied until the first releases its reservation.](docs/conflicts.gif)
 
@@ -101,6 +101,7 @@ Use `panepeer --as NAME COMMAND` for registered CLI mailboxes or set `PANEPEER_N
 | send | send TO MESSAGE | Send up to 8192 UTF-8 bytes |
 | broadcast | broadcast MESSAGE | Send to every other live name |
 | inbox | inbox | Read the oldest ten unread messages |
+| inbox_count | inbox-count | Count all unread messages without showing senders or contents |
 | ack | ack ID | Record acknowledgement |
 | history | history [--before ID] | Page back through received mail |
 | search | search QUERY [--before ID] | Match sender or body, case-insensitive |
