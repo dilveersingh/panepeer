@@ -155,6 +155,8 @@ def test_snapshot_no_message_leak(pair):
     data = snapshot(a)
     assert "secret" not in json.dumps(data)
     assert data["sessions"][1]["unread"] == 1
+    assert snapshot(a, True)["messages"] == []
+    assert "secret" in render(snapshot(b, True))
     assert "\x1b" not in render(data)
 
 

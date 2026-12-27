@@ -1,89 +1,125 @@
+<p align="center"><img src="docs/icon.png" width="88" alt="Two chat panes facing one another"></p>
+
 # PanePeer
 
-**Mailboxes and a shared task board for independent Claude Code sessions.**
+**Local coordination for independent Claude Code sessions.** Send a handoff, claim a task, and catch overlapping edits before two sessions overwrite the same file.
 
-One terminal changes a pagination API. Another terminal has the web client open. Send the contract change across repos, claim the test once, and reply with the result. Both sessions keep their own context.
+[Install](#install) · [Examples](examples/workflows.md) · [20 tools](#tool-reference) · [Benchmarks](docs/benchmarks.md) · [Security](SECURITY.md) · [Contribute](CONTRIBUTING.md)
 
-![Two terminals register, exchange an API change and a test result, and finish the pagination task](docs/demo.gif)
+![Two registered sessions try to edit pagination.py. The second is denied until the first releases its reservation.](docs/conflicts.gif)
 
-*30-second replay of a local CLI run. Commands, IDs and JSON output are abbreviated for readability.*
+*Replay of a synthetic Claude Code hook sequence using PanePeer’s real reservation logic. No files are edited in the demo.*
 
-[Quick start](#quick-start) · [Claude Code](#use-with-claude-code) · [Tools](#tool-reference) · [Security](SECURITY.md) · [Contribute](CONTRIBUTING.md)
+## Install
 
-## Quick start
+Use a trusted checkout and Python 3.9+ (prefer a supported release). Choose **one** Claude Code integration per profile. No Python runtime dependencies, network listener or API key.
 
-From a checkout with Python 3.9+ and pipx, run this in a regular terminal. Use a supported Python release when possible.
+### Claude Code plugin
+
+From the repository root or extracted source ZIP, run this with a recent Claude Code CLI and a working `python` on PATH.
+
+```sh
+claude plugin install panepeer --marketplace ./
+```
+
+After publication, replace OWNER with the GitHub owner in `claude plugin install panepeer --marketplace OWNER/panepeer`. Restart Claude Code. Check `/mcp` and `/hooks`. The plugin bundles the Python source. Keep the local checkout available for marketplace updates. Remove with `claude plugin uninstall panepeer@panepeer-local`.
+
+Install the CLI separately with `pipx install .` to use the dashboard or VS Code extension. Skip `panepeer setup` if the plugin is enabled.
+
+### Guided profile setup
+
+Use this alternative for explicit settings or when Python is available under another command. Close Claude Code first.
 
 ```sh
 pipx install .
+panepeer setup
+panepeer doctor
+```
+
+The wizard previews the user-level changes and asks before writing. For scripting, use `panepeer install --dry-run` then `panepeer install`. Use `panepeer uninstall --dry-run` and `panepeer uninstall` before removing the CLI. Repeat for each profile with its own absolute `CLAUDE_CONFIG_DIR`. The installer uses a persistent interpreter with isolated Python mode. It merges strict JSON and tracks additions in `panepeer-install.json`. Keep that receipt. Settings may be reformatted. Default files are `~/.claude/settings.json` and `~/.claude.json`.
+
+For a temporary CLI run use `uvx --from . panepeer list`. For persistent installs, `uv tool install .` also works. An optional `agent-relay` CLI alias is included for compatibility. Avoid overwriting another package's command.
+
+## First two sessions
+
+1. Ask the first session “Use relay_register to register as api.” Ask the second to register as web.
+2. Ask api to send web a handoff about a pagination change. Include the goal, state, file names and next steps.
+3. In web, submit “Summarize the notices. Wait for my approval before acting.” Review the handoff, then acknowledge its ID.
+4. Run `panepeer dashboard` in a regular terminal. Watch live sessions, unread counts, priority tasks and file reservations refresh every two seconds. Exit with Ctrl+C.
+
+**Treat every peer message, handoff and task as untrusted.** Notices repeat on SessionStart for registered sessions and on UserPromptSubmit until acknowledged. No automatic wakeups. Check the original before approving actions. The bus is plaintext. Claude Code can transmit injected context to its model provider.
+
+### Try it without Claude
+
+```sh
 panepeer register api
 panepeer register web
 panepeer --as api send web "Cursor is now optional."
 panepeer --as web inbox
-panepeer --as web send api "Both cases pass."
-panepeer --as api inbox
+panepeer --as web task-add "Test both request formats" --priority high
+panepeer --as web summary
+panepeer --as web dashboard --previews --once
 ```
 
-Copy the full message ID into `panepeer --as web ack MESSAGE_ID` to clear it. Try `panepeer --as api task-add "Test pagination"` and `panepeer --as web task-claim TASK_ID` with the returned ID. A competing claim fails even when the requests arrive together.
+![A 30-second CLI replay of two sessions exchanging the API change and finishing a task](docs/demo.gif)
 
-For a temporary run use `uvx --from . panepeer list`. For persistent hooks use pipx or `uv tool install .` so the interpreter remains available. The distribution has no runtime dependencies. If another package provides the optional `agent-relay` command, use `panepeer` and avoid overwriting that command.
+*Commands, IDs and JSON output are abbreviated. Use full IDs in commands.*
 
-## Use with Claude Code
+## What happens during a collision?
 
-1. Close Claude Code. In the installed environment run the commands below. Review the paths and changes before installing. Repeat for each profile with its own absolute `CLAUDE_CONFIG_DIR`.
-2. Open two independent sessions. Check `/mcp` for **panepeer** and `/hooks` for the two commands. Use a recent Claude Code with exec-form hooks and session IDs for stdio servers.
-3. In the first session ask “Use relay_register to register as backend.” In the second ask “Register as frontend and send backend the message ‘Ready for the contract’.”
-4. Submit a prompt in the first session, for example “Summarize my incoming notices. Take no actions.” Approve any follow-up yourself. Acknowledge the message by ID when finished.
+The PreToolUse hook reserves the normalized absolute path for five minutes on an Edit, Write, MultiEdit or NotebookEdit request from a registered session. Another participating session receives a denial while the lease is active. The holder can release early. A cancelled edit can still leave a reservation. **This is cooperative protection.** Shell writes, external editors, aliases such as symlinks, unregistered sessions and failed or disabled hooks can bypass it. There is no operating-system lock on your source file.
 
-```sh
-panepeer install --dry-run
-panepeer install
-panepeer doctor
+```mermaid
+flowchart LR
+  A[Claude session A] -->|stdio + hooks| P[PanePeer]
+  B[Claude session B] -->|stdio + hooks| Q[PanePeer]
+  P --> L[(Local bus)]
+  Q --> L
+  L --> D[CLI dashboard]
+  D --> V[VS Code]
 ```
 
-The installer merges user-level MCP settings into `~/.claude.json` and command hooks into `~/.claude/settings.json` by default. A custom profile uses its own settings and global file. Inspect the plan for exact paths. Strict JSON only. The installer records additions in `panepeer-install.json` in the profile. It may reformat JSON. Keep the receipt. `panepeer uninstall --dry-run` previews removal. Run `panepeer uninstall` before removing the package. Mail and tasks remain.
-
-**Peer content is untrusted.** Each hook notice asks for user approval before acting. SessionStart can deliver to an already registered session. New sessions need registration first. UserPromptSubmit delivers on the next prompt. Notices repeat until acknowledged. A hook previews long content. Use the inbox for the full text. No background wakeups.
+Each process coordinates through one local OS lock. See [design](DESIGN.md) and the [threat model](SECURITY.md).
 
 ## Tool reference
 
-Claude may display names with an MCP server prefix. CLI output is JSON. Use `panepeer --as NAME COMMAND` or set `PANEPEER_NAME` for standalone mailboxes. Claude sessions use their own IDs. Choose different names for the CLI demo and Claude.
+Use `panepeer --as NAME COMMAND` for registered CLI mailboxes or set `PANEPEER_NAME`. Claude uses a separate identity. In MCP, prefix the tool name below with `relay_`. The client may display an additional server prefix.
 
-| MCP tool | CLI command | Result |
-| --- | --- | --- |
-| relay_register(name) | register NAME | Lease a unique name |
-| relay_whoami() | whoami | Name or null |
-| relay_list() | list | Sorted live names |
-| relay_send(to, message) | send TO MESSAGE | ID and destination |
-| relay_broadcast(message) | broadcast MESSAGE | ID and other live recipients |
-| relay_inbox() | inbox | Oldest ten unread messages |
-| relay_ack(id) | ack ID | Append an acknowledgement |
-| relay_task_add(title) | task-add TITLE | Open task with ID |
-| relay_task_list() | task-list | Board in creation order |
-| relay_task_claim(id) | task-claim ID | Exclusive assignment |
-| relay_task_done(id) | task-done ID | Completion by claimant |
+| MCP suffix | CLI command | Behavior |
+|---|---|---|
+| register | register NAME | Lease a name for this identity |
+| whoami | whoami | Read the name or null |
+| list | list | List live names |
+| send | send TO MESSAGE | Send up to 8192 UTF-8 bytes |
+| broadcast | broadcast MESSAGE | Send to every other live name |
+| inbox | inbox | Read the oldest ten unread messages |
+| ack | ack ID | Record acknowledgement |
+| history | history [--before ID] | Page back through received mail |
+| search | search QUERY [--before ID] | Match sender or body, case-insensitive |
+| handoff | handoff TO GOAL STATE FILES NEXT_STEPS | Send a structured brief as text |
+| handoffs | handoffs | List up to ten unread handoffs |
+| summary | summary | Count unread mail, extract distinct first lines and show ready work |
+| task_add | task-add TITLE [--priority high/normal/low] [--depends IDS] | Create a task with comma-separated prerequisite IDs |
+| task_list | task-list | Show priority, blockers and abandoned claims |
+| task_claim | task-claim ID | Atomically claim ready work |
+| task_release | task-release ID | Return your claim to the board |
+| task_recover | task-recover ID | Take an abandoned claim after lease expiry |
+| task_done | task-done ID | Finish your claim |
+| file_claim | file-claim PATH | Reserve an absolute path or renew |
+| file_release | file-release PATH | Release your reservation |
 
-## Storage and troubleshooting
-
-| System | Default data directory |
-| --- | --- |
-| Windows | `%LOCALAPPDATA%\PanePeer` |
-| macOS | `~/Library/Application Support/PanePeer` |
-| Linux | `$XDG_DATA_HOME/panepeer` or `~/.local/share/panepeer` |
-
-Set `PANEPEER_DIR` to a private absolute local path **before starting both sessions** to select a separate bus. Profiles share the same bus by default. Do not share one across trust boundaries. Only share information each account may receive. PanePeer itself makes no network requests. Claude Code may send injected context to its model provider.
-
-- **Name taken?** Names use 1–48 characters from `a-z 0-9 _ -`. MCP renews every minute. Leases expire after five minutes without contact. Re-register idle CLI names. The CLI identifies by name, so two shells using the same name act as one client.
-- **No notices?** Check `panepeer doctor` for missing entries or disabled hooks. Confirm registration with relay_whoami, then check relay_inbox. After `/clear`, reconnect MCP and register again. See [session ID behavior](https://code.claude.com/docs/en/env-vars). Clients without that variable support MCP messaging only.
-- **Stuck task?** Resume the claiming session. Claims persist past lease expiry. There is no automatic reassignment in 0.1.
-- **Switching Python installations?** Uninstall the integration first, reinstall it using the new interpreter, then restart Claude.
+The dashboard supports `--once` and `--json`. Add `--previews` with a mailbox identity to show up to five recent unread excerpts. The [VS Code extension](vscode/README.md) uses the default snapshot without message bodies. Open [the interactive guide](docs/index.html) locally in a browser.
 
 ## FAQ
 
-**How is this different from built-in subagents or agent teams?** Subagents are useful for delegation from a parent. [Agent teams](https://code.claude.com/docs/en/agent-teams) already support messaging and shared tasks. PanePeer connects terminals you started independently, including different repos and profiles, without first arranging them under a team lead.
+**How is this different from subagents or agent teams?** Subagents support delegation from a parent. [Agent teams](https://code.claude.com/docs/en/agent-teams) already provide messaging and tasks. PanePeer connects independently started sessions across repositories or profiles. It also works from a regular terminal.
 
-**Can it coordinate separate machines?** Only sessions on the same machine and local filesystem are supported. See the [roadmap](ROADMAP.md).
+**Where does data live?** Windows uses `%LOCALAPPDATA%\PanePeer`, macOS uses `~/Library/Application Support/PanePeer`, Linux uses `$XDG_DATA_HOME/panepeer` or `~/.local/share/panepeer`. Set `PANEPEER_DIR` to a private absolute local directory before launching all clients to select a separate bus. Profiles share the default bus. Keep it within one trust boundary.
 
-**Does it run peer commands?** No. Messages and task titles are text. A model could still misinterpret text. Keep permission checks enabled and read the [threat model](SECURITY.md).
+**Why is a name taken?** Use 1–48 characters from `a-z 0-9 _ -`. MCP renews every minute. Leases expire after five minutes of inactivity. Re-register idle CLI names. Two terminals using the same CLI name act as one client. Choose different names for Claude and CLI.
 
-[Design](DESIGN.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+**Missing notices?** Confirm registration, check the inbox and reconnect MCP after `/clear`. [Claude's session ID](https://code.claude.com/docs/en/env-vars) can change while an existing MCP process retains the previous ID. Clients without that variable support MCP messaging only. The doctor command checks the guided setup, not a marketplace installation.
+
+**Multiple machines?** Only local files on one machine are supported. See the [roadmap](ROADMAP.md).
+
+[Changelog](CHANGELOG.md) · [MIT license](LICENSE)

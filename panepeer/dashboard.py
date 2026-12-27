@@ -1,4 +1,4 @@
-"""A read-only snapshot for terminals and the editor. Never renew another lease."""
+"""A local snapshot for terminals and the editor. Never renew another lease."""
 
 import json
 import shutil
@@ -11,7 +11,7 @@ from .core import active_files, locked, read
 from .journal import records
 
 
-def snapshot(relay):
+def snapshot(relay, previews=False):
     with locked(relay.root):
         now = relay.clock()
         live = {
@@ -21,8 +21,15 @@ def snapshot(relay):
         }
         leases = active_files(read(relay.root / "files.json"), live, now)
         sessions = []
+        messages = []
         for name in sorted(live):
             rows = records(relay.root / f"mail-{name}.jsonl")
+            if previews and live[name]["owner"] == relay.owner:
+                messages = [
+                    {"from": r["from"], "excerpt": r["message"].splitlines()[0][:120]}
+                    for r in reversed(list(rows.values()))
+                    if not r["read"]
+                ][:5]
             sessions.append(
                 {
                     "name": name,
@@ -32,6 +39,7 @@ def snapshot(relay):
             )
         return {
             "sessions": sessions,
+            **({"messages": messages} if previews else {}),
             "tasks": board_view(read(relay.root / "tasks.json"), live),
             "files": [
                 {"file": v["file"], "name": v["name"], "seconds": int(v["expires"] - now)}
@@ -52,7 +60,7 @@ def render(data, width=90, color=False):
         return "\033[1;36m" + line + "\033[0m" if color else line
 
     lines = [head(" PANEPEER    /    LOCAL    " + datetime.now().strftime("%H:%M:%S") + "    ")]
-    for group in ("sessions", "tasks", "files"):
+    for group in data:
         rows = data[group]
         lines.extend(["", head(f" {group.upper()}  {len(rows)}  ")])
         if not rows:
@@ -62,6 +70,8 @@ def render(data, width=90, color=False):
                 line = (
                     f"  {clean(r['name']):18} {r['unread']:3} unread     seen {r['age']}s ago"
                 )
+            elif group == "messages":
+                line = f"  {clean(r['from']):18} {clean(r['excerpt'])}"
             elif group == "tasks":
                 status = (
                     "recover"
@@ -77,11 +87,11 @@ def render(data, width=90, color=False):
     return "\n".join(lines)
 
 
-def dashboard(relay, once=False, as_json=False):
+def dashboard(relay, once=False, as_json=False, previews=False):
     live = sys.stdout.isatty() and not (once or as_json)
     try:
         while True:
-            data = snapshot(relay)
+            data = snapshot(relay, previews)
             if as_json:
                 print(json.dumps(data))
                 return

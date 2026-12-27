@@ -1,3 +1,8 @@
 include LICENSE *.md
-recursive-include docs *.gif *.md
+recursive-include docs *.gif *.md *.png *.html
 include .github/starters.json
+recursive-include .claude-plugin *.json *.png
+recursive-include hooks *.json
+recursive-include scripts *.py *.js
+recursive-include examples *.md
+recursive-include vscode *.js *.json *.png *.md LICENSE .vscodeignore

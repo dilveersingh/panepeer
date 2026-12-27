@@ -4,8 +4,8 @@
     "Expose unread counts without printing sender names or bodies. Cover empty, acknowledged and multi-page inboxes."
   ],
   [
-    "Show the age of live leases",
-    "Add an opt-in list view with seconds since last contact. Keep the original list response stable and test with the injectable clock."
+    "Make the dashboard easier to scan without color",
+    "Add a --no-color switch and honor NO_COLOR. Verify that the one-shot output remains escape-free and live refresh still works."
   ],
   [
     "Verify config recovery after interruption",
@@ -24,15 +24,15 @@
     "Report the first malformed JSONL line without printing its contents or modifying the file. Cover a truncated last record."
   ],
   [
-    "Prototype structured handoff fixtures",
-    "Propose a versioned JSON fixture for goal, state, files and next steps. Include a malicious path example and document how to treat it as text."
+    "Add date filters to history",
+    "Support an optional lower time bound for received messages. Include UTC boundary examples and verify cursor pagination still works."
   ],
   [
     "Test hook preview boundaries",
     "Exercise long Unicode messages and tag-like text at the preview cutoff. Verify acknowledgements remain explicit."
   ],
   [
-    "Document plugin packaging tradeoffs",
-    "Compare a plugin manifest and the existing installer against current Claude Code docs. Explain interpreter discovery and avoiding duplicate hooks."
+    "Add a small-bus benchmark for contended writes",
+    "Measure two simultaneous senders in a temporary directory, report latency percentiles and verify message counts. Keep timings out of CI assertions."
   ]
 ]

@@ -28,6 +28,9 @@ def main():
     dash = sub.add_parser(
         "dashboard", help="Live sessions, unread counts, tasks and file reservations"
     )
+    dash.add_argument(
+        "--previews", action="store_true", help="Show recent unread excerpts for your identity"
+    )
     dash.add_argument("--once", action="store_true")
     dash.add_argument("--json", action="store_true")
     sub.add_parser("setup", help="Guided Claude Code setup")
@@ -39,7 +42,15 @@ def main():
     action = args.action.replace("-", "_")
     try:
         if action == "dashboard":
-            return dashboard(Relay("observer"), args.once, args.json)
+            owner = "observer"
+            if args.previews:
+                if args.identity:
+                    owner = "cli:" + validate(args.identity)
+                elif os.getenv("CLAUDE_CODE_SESSION_ID"):
+                    owner = "claude:" + os.environ["CLAUDE_CODE_SESSION_ID"]
+                else:
+                    raise ValueError("Use --as NAME to select a mailbox for previews")
+            return dashboard(Relay(owner), args.once, args.json, args.previews)
         if action == "setup":
             print("PanePeer   /   Claude Code setup")
             print("1. Local bus", data_dir())

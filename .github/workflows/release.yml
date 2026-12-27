@@ -23,8 +23,22 @@ jobs:
         with:
           name: distributions
           path: dist/
+  editor:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes @vscode/vsce@4.1.1 package --no-dependencies --allow-missing-repository
+        working-directory: vscode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editor
+          path: vscode/*.vsix
   github:
-    needs: build
+    needs: [build, editor]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -34,7 +48,11 @@ jobs:
         with:
           name: distributions
           path: dist/
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --notes-file docs/release.md
+      - uses: actions/download-artifact@v6
+        with:
+          name: editor
+          path: editor/
+      - run: gh release create "$GITHUB_REF_NAME" dist/* editor/*.vsix --verify-tag --notes-file docs/release.md
         env:
           GH_TOKEN: ${{ github.token }}
   pypi:
