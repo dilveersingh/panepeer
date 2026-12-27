@@ -11,6 +11,9 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
+from .board import board_view, update
+from .journal import append, digest, history, records
+
 
 def data_dir():
     if os.getenv("PANEPEER_DIR"):
@@ -86,26 +89,6 @@ def check_text(value, limit):
         raise ValueError(f"Expected nonempty text without NUL, up to {limit} UTF-8 bytes")
 
 
-def append(path, event):
-    with path.open("ab") as f:
-        f.write((json.dumps(event) + "\n").encode())
-        f.flush()
-        os.fsync(f.fileno())
-
-
-def unread(path):
-    pending = {}
-    if path.exists():
-        with path.open("rb") as f:
-            for line in f:
-                row = json.loads(line)
-                if "ack" in row:
-                    pending.pop(row["ack"], None)
-                else:
-                    pending[row["id"]] = row
-    return pending
-
-
 class Relay:
     def __init__(self, session, root=None, ttl=300, clock=time.time):
         self.root = root or data_dir()
@@ -138,11 +121,23 @@ class Relay:
                 return {"name": me}
             if not me:
                 raise ValueError("Register first or renew your expired name")
-            if action in ("send", "broadcast"):
-                message = args["message"]
+            if action in ("file_claim", "file_release"):
+                return self._file(action, me, live, args["path"], now)
+            if action in ("send", "broadcast", "handoff"):
+                extra = {}
+                if action == "handoff":
+                    fields = {k: args[k] for k in ("goal", "state", "files", "next_steps")}
+                    for value in fields.values():
+                        check_text(value, 4096)
+                    extra["handoff"] = fields
+                    message = "\\n".join(k + ": " + v for k, v in fields.items())
+                else:
+                    message = args["message"]
                 check_text(message, 8192)
                 targets = (
-                    [validate(args["to"])] if action == "send" else sorted(set(live) - {me})
+                    [validate(args["to"])]
+                    if action != "broadcast"
+                    else sorted(set(live) - {me})
                 )
                 if any(n not in live for n in targets):
                     raise ValueError("Recipient is offline")
@@ -155,12 +150,19 @@ class Relay:
                 for n in targets:
                     append(
                         self.root / f"mail-{n}.jsonl",
-                        {"id": mid, "from": me, "message": message, "time": now},
+                        {"id": mid, "from": me, "message": message, "time": now, **extra},
                     )
                 return {"id": mid, "to": targets}
-            if action in ("inbox", "ack"):
+            if action in ("inbox", "ack", "summary", "search", "history", "handoffs"):
                 inbox = self.root / f"mail-{me}.jsonl"
-                pending = unread(inbox)
+                rows = records(inbox)
+                if action in ("history", "search"):
+                    return history(rows, **args)
+                pending = {k: r for k, r in rows.items() if not r["read"]}
+                if action == "summary":
+                    return digest(pending, board_view(read(self.root / "tasks.json"), live), me)
+                if action == "handoffs":
+                    return [r for r in pending.values() if "handoff" in r][:10]
                 if action == "inbox":
                     return list(pending.values())[:10]
                 mid = args["id"]
@@ -168,39 +170,44 @@ class Relay:
                     raise ValueError("Unknown or already acknowledged message")
                 append(inbox, {"ack": mid})
                 return {"ack": mid}
-            return self._task(action, me, args)
+            path = self.root / "tasks.json"
+            board = read(path)
+            if action == "task_list":
+                return board_view(board, live)
+            if action == "task_add":
+                check_text(args["title"], 512)
+            result = update(board, action, me, self.owner, live, args)
+            save(path, board)
+            return result
 
-    def _task(self, action, me, args):
-        path = self.root / "tasks.json"
-        board = read(path)
-
-        def public(task):
-            return {k: v for k, v in task.items() if k != "owner"}
-
-        if action == "task_list":
-            return [public(row) for row in board.values()]
-        if action == "task_add":
-            check_text(args["title"], 512)
-            key = uuid.uuid4().hex
-            task = board[key] = {
-                "id": key,
-                "title": args["title"],
-                "author": me,
-                "status": "open",
-            }
-        elif action in ("task_claim", "task_done"):
-            task = board.get(args["id"])
-            if not task:
-                raise ValueError("Unknown task")
-            if action == "task_claim":
-                if task["status"] != "open":
-                    raise ValueError("Task already taken")
-                task.update(owner=self.owner, assignee=me, status="claimed")
-            elif task.get("owner") == self.owner and task["status"] == "claimed":
-                task["status"] = "done"
-            else:
-                raise ValueError("Only the current claimant can finish this task")
+    def _file(self, action, me, live, value, now):
+        check_text(value, 4096)
+        if not Path(value).is_absolute():
+            raise ValueError("Use an absolute file path")
+        # Lexical normalization avoids opening files or resolving network links.
+        canonical = os.path.normcase(os.path.normpath(value))
+        key = hashlib.sha256(canonical.encode()).hexdigest()
+        path = self.root / "files.json"
+        leases = active_files(read(path), live, now)
+        current = leases.get(key)
+        if current and current["name"] != me:
+            raise ValueError("File reserved by " + validate(current["name"]))
+        if action == "file_release":
+            leases.pop(key, None)
         else:
-            raise ValueError("Unknown action")
-        save(path, board)
-        return public(task)
+            leases[key] = {
+                "owner": self.owner,
+                "name": me,
+                "file": Path(value).name,
+                "expires": now + 300,
+            }
+        save(path, leases)
+        return {"reserved": action == "file_claim", "name": me}
+
+
+def active_files(leases, live, now):
+    return {
+        k: v
+        for k, v in leases.items()
+        if v["expires"] > now and live.get(v["name"], {}).get("owner") == v["owner"]
+    }
