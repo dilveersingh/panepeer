@@ -1,0 +1,3 @@
+include LICENSE *.md
+recursive-include docs *.gif *.md
+include .github/starters.json
