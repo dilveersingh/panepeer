@@ -5,7 +5,15 @@ import sys
 from pathlib import Path
 
 from .core import read, save
-from .server import EVENTS
+from .server import EVENTS as NOTICE_EVENTS
+
+EVENTS = (*NOTICE_EVENTS, "PreToolUse")
+
+
+def group(event, owned):
+    if event == "PreToolUse":
+        return {**owned["hook"], "matcher": "^(Edit|Write|MultiEdit|NotebookEdit)$"}
+    return owned["hook"]
 
 
 def locations():
@@ -49,7 +57,7 @@ def configure(action, dry=False):
     if record and record.get("global") != str(global_file):
         raise ValueError("Claude configuration location changed")
     owned = record.get("entries", expected)
-    present = {e: owned["hook"] in hooks.get(e, []) for e in EVENTS}
+    present = {e: group(e, owned) in hooks.get(e, []) for e in EVENTS}
     present["mcp"] = servers.get("panepeer") == owned["server"]
     if action == "doctor":
         return {
@@ -82,6 +90,9 @@ def configure(action, dry=False):
             ]
             + [e for e in EVENTS if e not in hooks],
         }
+    for e in EVENTS:
+        if e not in hooks and e not in record["missing"] and not remove:
+            record["missing"].append(e)
     changes = []
     for key, exists in present.items():
         if remove and key not in record["added"]:
@@ -94,11 +105,11 @@ def configure(action, dry=False):
                 else:
                     global_cfg.setdefault("mcpServers", servers)["panepeer"] = owned["server"]
             elif remove:
-                hooks[key].remove(owned["hook"])
+                hooks[key].remove(group(key, owned))
                 if not hooks[key] and key in record["missing"]:
                     del hooks[key]
             else:
-                cfg.setdefault("hooks", hooks).setdefault(key, []).append(owned["hook"])
+                cfg.setdefault("hooks", hooks).setdefault(key, []).append(group(key, owned))
             if not remove and key not in record["added"]:
                 record["added"].append(key)
     if remove:

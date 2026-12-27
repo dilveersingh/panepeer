@@ -1,0 +1,23 @@
+{
+  "name": "panepeer",
+  "version": "0.2.0",
+  "description": "Local session mail, task claims and pre-edit conflict detection for Claude Code.",
+  "author": {
+    "name": "PanePeer contributors"
+  },
+  "license": "MIT",
+  "network": {
+    "hosts": []
+  },
+  "mcpServers": {
+    "panepeer": {
+      "command": "python",
+      "args": [
+        "-I",
+        "-S",
+        "${CLAUDE_PLUGIN_ROOT}/scripts/plugin.py",
+        "serve"
+      ]
+    }
+  }
+}

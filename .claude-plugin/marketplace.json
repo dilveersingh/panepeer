@@ -1,0 +1,14 @@
+{
+  "name": "panepeer-local",
+  "owner": {
+    "name": "PanePeer contributors"
+  },
+  "plugins": [
+    {
+      "name": "panepeer",
+      "source": "./",
+      "description": "Coordinate independent Claude Code sessions on one machine."
+    }
+  ],
+  "description": "Local coordination tools for independent Claude Code sessions."
+}

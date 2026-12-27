@@ -92,7 +92,7 @@ def test_stdio():
     )
     results = [json.loads(line)["result"] for line in proc.stdout.splitlines()]
     assert results[0]["protocolVersion"] == "2025-06-18"
-    assert len(results[1]["tools"]) == 11
+    assert len(results[1]["tools"]) == 20
     assert json.loads(results[-1]["content"][0]["text"])["data"][0]["message"] == "hello"
 
 

@@ -6,7 +6,8 @@ import sys
 from . import __version__
 from .config import configure
 from .core import Relay, data_dir, locked, validate
-from .server import TOOLS, hook, serve
+from .dashboard import dashboard
+from .server import OPTIONAL, TOOLS, hook, serve
 
 
 def main():
@@ -22,6 +23,14 @@ def main():
         p = sub.add_parser(name.replace("_", "-"), help=help_text)
         for field in fields:
             p.add_argument(field)
+        for field, meta in OPTIONAL.get(name, {}).items():
+            p.add_argument("--" + field, choices=meta.get("enum"), help=meta.get("description"))
+    dash = sub.add_parser(
+        "dashboard", help="Live sessions, unread counts, tasks and file reservations"
+    )
+    dash.add_argument("--once", action="store_true")
+    dash.add_argument("--json", action="store_true")
+    sub.add_parser("setup", help="Guided Claude Code setup")
     for action in ("install", "uninstall"):
         sub.add_parser(action).add_argument("--dry-run", action="store_true")
     for action in ("doctor", "serve", "hook"):
@@ -29,6 +38,23 @@ def main():
     args = parser.parse_args()
     action = args.action.replace("-", "_")
     try:
+        if action == "dashboard":
+            return dashboard(Relay("observer"), args.once, args.json)
+        if action == "setup":
+            print("PanePeer   /   Claude Code setup")
+            print("1. Local bus", data_dir())
+            print("2. Close Claude Code. Review the profile and commands below.")
+            print(json.dumps(configure("install", True), indent=2))
+            if input(
+                "3. Install hooks and MCP in this profile? [y/N] "
+            ).strip().lower() not in ("yes", "y"):
+                print("No changes made.")
+                return 0
+            with locked(data_dir()):
+                configure("install")
+            print("Restart Claude Code. Ask it to use relay_register with a unique name.")
+            print("Run panepeer dashboard in a second terminal.")
+            action = "doctor"
         if action == "serve":
             return serve()
         if action == "hook":
@@ -54,12 +80,17 @@ def main():
             else:
                 raise ValueError("Specify --as NAME before the command or set PANEPEER_NAME")
             result = Relay(owner).call(
-                action, **{k: getattr(args, k) for k in TOOLS[action][1]}
+                action,
+                **{
+                    k: getattr(args, k)
+                    for k in TOOLS[action][1] + list(OPTIONAL.get(action, {}))
+                    if getattr(args, k) is not None
+                },
             )
         print(json.dumps(result))
         if action == "doctor" and not all(result.values()):
             return 1
         return 0
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, EOFError) as exc:
         print(f"panepeer: {exc}", file=sys.stderr)
         return 1

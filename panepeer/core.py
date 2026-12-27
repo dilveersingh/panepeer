@@ -130,7 +130,7 @@ class Relay:
                     for value in fields.values():
                         check_text(value, 4096)
                     extra["handoff"] = fields
-                    message = "\\n".join(k + ": " + v for k, v in fields.items())
+                    message = "\n".join(k + ": " + v for k, v in fields.items())
                 else:
                     message = args["message"]
                 check_text(message, 8192)
