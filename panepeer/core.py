@@ -153,11 +153,21 @@ class Relay:
                         {"id": mid, "from": me, "message": message, "time": now, **extra},
                     )
                 return {"id": mid, "to": targets}
-            if action in ("inbox", "ack", "summary", "search", "history", "handoffs"):
+            if action in (
+                "inbox",
+                "inbox_count",
+                "ack",
+                "summary",
+                "search",
+                "history",
+                "handoffs",
+            ):
                 inbox = self.root / f"mail-{me}.jsonl"
                 rows = records(inbox)
                 if action in ("history", "search"):
                     return history(rows, **args)
+                if action == "inbox_count":
+                    return {"unread": sum(not row["read"] for row in rows.values())}
                 pending = {k: r for k, r in rows.items() if not r["read"]}
                 if action == "summary":
                     return digest(pending, board_view(read(self.root / "tasks.json"), live), me)
