@@ -1,0 +1,55 @@
+{
+  "name": "panepeer",
+  "displayName": "PanePeer",
+  "description": "Follow local Claude Code sessions, tasks and file reservations in the status bar.",
+  "version": "0.2.0",
+  "publisher": "panepeer-contributors",
+  "license": "MIT",
+  "icon": "icon.png",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "panepeer.show",
+        "title": "PanePeer: Show local board"
+      },
+      {
+        "command": "panepeer.refresh",
+        "title": "PanePeer: Refresh status"
+      }
+    ],
+    "configuration": {
+      "title": "PanePeer",
+      "properties": {
+        "panepeer.executable": {
+          "type": "string",
+          "scope": "machine",
+          "default": "panepeer",
+          "description": "Absolute installed panepeer executable, or panepeer on PATH."
+        },
+        "panepeer.pollSeconds": {
+          "type": "number",
+          "scope": "machine",
+          "minimum": 5,
+          "maximum": 300,
+          "default": 15,
+          "description": "Status refresh interval in seconds."
+        }
+      }
+    }
+  }
+}
