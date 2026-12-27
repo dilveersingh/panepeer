@@ -1,0 +1,26 @@
+name: Create starter issues
+on: workflow_dispatch
+permissions:
+  contents: read
+  issues: write
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const items = require('./.github/starters.json')
+            const repo = context.repo
+            const api = github.rest.issues
+            const name = 'good first issue'
+            const labels = await github.paginate(api.listLabelsForRepo, repo)
+            if (!labels.some(l => l.name === name))
+              await api.createLabel({...repo, name, color: '7057ff'})
+            const existing = await github.paginate(api.listForRepo, {...repo, state:'all'})
+            for (const [title, body] of items) {
+              if (!existing.some(i => i.title === title))
+                await api.create({...repo, title, body, labels:[name]})
+            }
+

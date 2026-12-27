@@ -113,9 +113,10 @@ def configure(action, dry=False):
     }
     if dry:
         return plan
-    for i, (path, doc, key) in enumerate(
-        zip(paths, [cfg, global_cfg, record], ["settings", "global", "receipt"])
-    ):
+    # Persist ownership before edits so an interrupted install is reversible.
+    changeset = list(zip(paths, [cfg, global_cfg, record], ["settings", "global", "receipt"]))
+    for i in (0, 1, 2) if remove else (2, 0, 1):
+        path, doc, key = changeset[i]
         if (path.read_bytes() if path.exists() else None) != original[i]:
             raise ValueError("Config changed concurrently. Close Claude and retry")
         if remove and (key == "receipt" or (not doc and key in record["missing"])):

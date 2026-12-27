@@ -1,0 +1,38 @@
+[
+  [
+    "Add a count-only inbox command",
+    "Expose unread counts without printing sender names or bodies. Cover empty, acknowledged and multi-page inboxes."
+  ],
+  [
+    "Show the age of live leases",
+    "Add an opt-in list view with seconds since last contact. Keep the original list response stable and test with the injectable clock."
+  ],
+  [
+    "Verify config recovery after interruption",
+    "Simulate failure between the two config writes. Confirm a retry repairs the installation and uninstall retains pre-existing hooks."
+  ],
+  [
+    "Add a filter for open tasks",
+    "Filter task-list by status. Preserve insertion order and test invalid status names and empty boards."
+  ],
+  [
+    "Document a Git Bash walkthrough",
+    "Test a profile with spaces in its path on Windows. Include the exact commands and anonymized doctor output in the guide."
+  ],
+  [
+    "Add an offline mailbox integrity check",
+    "Report the first malformed JSONL line without printing its contents or modifying the file. Cover a truncated last record."
+  ],
+  [
+    "Prototype structured handoff fixtures",
+    "Propose a versioned JSON fixture for goal, state, files and next steps. Include a malicious path example and document how to treat it as text."
+  ],
+  [
+    "Test hook preview boundaries",
+    "Exercise long Unicode messages and tag-like text at the preview cutoff. Verify acknowledgements remain explicit."
+  ],
+  [
+    "Document plugin packaging tradeoffs",
+    "Compare a plugin manifest and the existing installer against current Claude Code docs. Explain interpreter discovery and avoiding duplicate hooks."
+  ]
+]
