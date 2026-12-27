@@ -4,10 +4,10 @@
 
 <p align="center">
 <a href="https://github.com/dilveersingh/panepeer/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dilveersingh/panepeer/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-<a href="https://github.com/dilveersingh/panepeer/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dilveersingh/panepeer?color=61e5c1&amp;label=release"></a>
+<a href="https://github.com/dilveersingh/panepeer/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dilveersingh/panepeer?label=release&amp;color=61e5c1&amp;style=flat"></a>
 <a href="pyproject.toml"><img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-90bfff"></a>
 <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-b7a5ff"></a>
-<a href="https://github.com/dilveersingh/panepeer/contribute"><img alt="Good first issues" src="https://img.shields.io/github/issues/dilveersingh/panepeer/good%20first%20issue?label=good%20first%20issues&amp;color=61e5c1"></a>
+<a href="https://github.com/dilveersingh/panepeer/contribute"><img alt="Good first issues" src="https://img.shields.io/github/issues-search/dilveersingh/panepeer?query=is%3Aopen%20is%3Aissue%20label%3A%22good%20first%20issue%22&amp;label=good%20first%20issues&amp;color=61e5c1"></a>
 </p>
 
 **Local coordination for independent Claude Code sessions.** Send a handoff, claim a task, and catch overlapping edits before two sessions overwrite the same file.
