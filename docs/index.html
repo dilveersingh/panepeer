@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PanePeer · Local coordination for Claude Code</title>
+<meta name="description" content="Coordinate Claude Code sessions on one machine with local handoffs, file reservations and a shared task board."><title>PanePeer · Local coordination for Claude Code</title>
 <link rel="icon" href="icon.png">
 <style>
 :root{color-scheme:dark;--ink:#f3f6fb;--dim:#a5b6cc;--line:#27354a;--mint:#65ebc3;--purple:#b7a5ff;--navy:#111e30}
@@ -25,13 +25,13 @@ input{padding:12px 16px;width:100%;background:transparent;border:1px solid #465a
 </style>
 </head>
 <body>
-<nav><div class="brand"><img src="icon.png" width="42" height="42" alt="">PanePeer</div><div class="tabs"><a href="#start">Install</a><a href="#workflow">Workflow</a><a href="#tools">Tool reference ↘</a></div></nav>
+<nav><div class="brand"><img src="icon.png" width="42" height="42" alt="">PanePeer</div><div class="tabs"><a href="https://github.com/dilveersingh/panepeer">GitHub ↗</a><a href="#start">Install</a><a href="#workflow">Workflow</a><a href="#tools">Tool reference ↘</a></div></nav>
 <main>
 <div class="hero"><div><div class="tag">v0.2.0 &nbsp; / &nbsp; Claude Code</div><h1>Two terminals.<br><span>One task board.</span></h1>
 <p>Send a handoff, claim a task, and catch overlapping edits across independent Claude Code sessions on the same machine.</p>
 <a class="cta" href="#start">Get started →</a></div>
 <div class="console"><header><b>● &nbsp; LOCAL BUS</b><span>Interactive example</span></header><article id="scene" aria-live="polite"></article><aside><span id="count"></span><div><button id="prev" aria-label="Previous step">←</button> <button id="next">Next step →</button></div></aside></div></div>
-<section id="start"><h2>Choose one integration</h2><p>Start in a trusted checkout with Python 3.9 or newer. Keep the CLI for the dashboard and VS Code.</p>
+<section id="start"><h2>Choose one integration</h2><p>Use Python 3.9 or newer. For CLI setup, start in a <a href="https://github.com/dilveersingh/panepeer/releases/latest">source checkout</a>. Keep the CLI for the dashboard and VS Code.</p>
 <div class="tabs" id="modes"><button aria-selected="true">Claude plugin</button><button aria-selected="false">Guided setup</button><button aria-selected="false">CLI demo</button></div>
 <pre id="cmd"></pre><p id="hint"></p><button id="copy">Copy commands</button></section>
 <section id="workflow"><h2>From contract change to test result</h2>
@@ -47,7 +47,7 @@ input{padding:12px 16px;width:100%;background:transparent;border:1px solid #465a
 <p>Wait five minutes for an abandoned session lease to expire before using <code>task-recover</code>. Check the file state before resuming. The journal isolates a torn final record in a <code>.partial</code> file. Back up the data directory before any manual repair.</p>
 <p>For the plugin, check <code>/mcp</code> and <code>/hooks</code>. For the guided installer, run <code>panepeer doctor</code> and use <code>panepeer uninstall</code> to remove its entries. To remove the plugin, run <code>claude plugin uninstall panepeer@panepeer-local</code>.</p></section>
 </main>
-<footer><span>PanePeer · MIT · Zero runtime dependencies</span><a href="#">Back to top ↑</a></footer>
+<footer><span><a href="https://github.com/dilveersingh/panepeer/releases/latest">Download v0.2.0</a> · <a href="https://github.com/dilveersingh/panepeer/discussions">Discussions</a> · MIT</span><a href="#">Back to top ↑</a></footer>
 <script>
 const $=id=>document.getElementById(id);
 const steps=[
@@ -60,7 +60,7 @@ let page=0;
 function show(i){page=(i+steps.length)%steps.length;const [who,title,text]=steps[page];$('scene').replaceChildren();for(const [tag,value] of [['strong',who],['div','> '+title],['div',text]]){let el=document.createElement(tag);el.textContent=value;$('scene').append(el)}$('count').textContent='0'+(page+1)+' / 05';$('next').textContent=page===4?'Replay ↻':'Next step →'}
 $('prev').onclick=()=>show(page-1);$('next').onclick=()=>show(page+1);show(0);
 const commands=[
-['claude plugin install panepeer --marketplace ./','Use a recent Claude Code with python on PATH. Restart Claude and check /mcp and /hooks. Run pipx install . separately if you want the CLI.'],
+['claude plugin install panepeer --marketplace dilveersingh/panepeer','Use a recent Claude Code with python on PATH. Restart Claude and check /mcp and /hooks. Run pipx install . separately if you want the CLI.'],
 ['pipx install .\npanepeer setup','Close Claude Code and review the proposed settings. Use this route if your system lacks the python command.'],
 ['pipx install .\npanepeer register api\npanepeer register web\npanepeer --as api send web "Cursor is optional"\npanepeer --as web inbox','This exercise runs without Claude. Read the JSON response and use the message ID to acknowledge it.']];
 const buttons=[...$('modes').children];buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(el=>el.setAttribute('aria-selected',String(el===b)));$('cmd').textContent=commands[i][0];$('hint').textContent=commands[i][1];$('copy').textContent='Copy commands'});buttons[0].click();

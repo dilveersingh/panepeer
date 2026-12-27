@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 · release candidate
+## 0.2.0
 
 - Added a Claude Code marketplace plugin, guided installer, live dashboard and VS Code status bar.
 - Added PreToolUse conflict checks with renewable path reservations.

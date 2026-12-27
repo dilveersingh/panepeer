@@ -21,6 +21,6 @@ jobs:
             const existing = await github.paginate(api.listForRepo, {...repo, state:'all'})
             for (const [title, body] of items) {
               if (!existing.some(i => i.title === title))
-                await api.create({...repo, title, body, labels:[name]})
+                await api.create({...repo, title, body: body + '\n\n### Getting started\n\n- [ ] Comment here to let others know you are working on this.\n- [ ] Follow the [contributing guide](https://github.com/dilveersingh/panepeer/blob/main/CONTRIBUTING.md) and use a temporary bus for testing.\n- [ ] Include reproduction steps or a focused test in your pull request.\n\nQuestions are welcome in this issue.', labels:[name]})
             }
 

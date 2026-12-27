@@ -1,10 +1,18 @@
 <p align="center"><img src="docs/icon.png" width="88" alt="Two chat panes facing one another"></p>
 
-# PanePeer
+<h1 align="center">PanePeer</h1>
+
+<p align="center">
+<a href="https://github.com/dilveersingh/panepeer/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dilveersingh/panepeer/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+<a href="https://github.com/dilveersingh/panepeer/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dilveersingh/panepeer?color=61e5c1&amp;label=release"></a>
+<a href="pyproject.toml"><img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-90bfff"></a>
+<a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-b7a5ff"></a>
+<a href="https://github.com/dilveersingh/panepeer/contribute"><img alt="Good first issues" src="https://img.shields.io/github/issues/dilveersingh/panepeer/good%20first%20issue?label=good%20first%20issues&amp;color=61e5c1"></a>
+</p>
 
 **Local coordination for independent Claude Code sessions.** Send a handoff, claim a task, and catch overlapping edits before two sessions overwrite the same file.
 
-[Install](#install) · [Examples](examples/workflows.md) · [20 tools](#tool-reference) · [Benchmarks](docs/benchmarks.md) · [Security](SECURITY.md) · [Contribute](CONTRIBUTING.md)
+[Interactive guide](https://dilveersingh.github.io/panepeer/) · [Install](#install) · [Examples](examples/workflows.md) · [20 tools](#tool-reference) · [Benchmarks](docs/benchmarks.md) · [Security](SECURITY.md) · [Contribute](CONTRIBUTING.md)
 
 ![Two registered sessions try to edit pagination.py. The second is denied until the first releases its reservation.](docs/conflicts.gif)
 
@@ -16,13 +24,13 @@ Use a trusted checkout and Python 3.9+ (prefer a supported release). Choose **on
 
 ### Claude Code plugin
 
-From the repository root or extracted source ZIP, run this with a recent Claude Code CLI and a working `python` on PATH.
+With a recent Claude Code CLI and a working `python` on PATH, run
 
 ```sh
-claude plugin install panepeer --marketplace ./
+claude plugin install panepeer --marketplace dilveersingh/panepeer
 ```
 
-After publication, replace OWNER with the GitHub owner in `claude plugin install panepeer --marketplace OWNER/panepeer`. Restart Claude Code. Check `/mcp` and `/hooks`. The plugin bundles the Python source. Keep the local checkout available for marketplace updates. Remove with `claude plugin uninstall panepeer@panepeer-local`.
+From a local checkout, use `claude plugin install panepeer --marketplace ./`. Restart Claude Code. Check `/mcp` and `/hooks`. The plugin bundles the Python source. Keep the local checkout available for marketplace updates. Remove with `claude plugin uninstall panepeer@panepeer-local`.
 
 Install the CLI separately with `pipx install .` to use the dashboard or VS Code extension. Skip `panepeer setup` if the plugin is enabled.
 
@@ -108,7 +116,7 @@ Use `panepeer --as NAME COMMAND` for registered CLI mailboxes or set `PANEPEER_N
 | file_claim | file-claim PATH | Reserve an absolute path or renew |
 | file_release | file-release PATH | Release your reservation |
 
-The dashboard supports `--once` and `--json`. Add `--previews` with a mailbox identity to show up to five recent unread excerpts. The [VS Code extension](vscode/README.md) uses the default snapshot without message bodies. Open [the interactive guide](docs/index.html) locally in a browser.
+The dashboard supports `--once` and `--json`. Add `--previews` with a mailbox identity to show up to five recent unread excerpts. The [VS Code extension](vscode/README.md) uses the default snapshot without message bodies. Open [the interactive guide](https://dilveersingh.github.io/panepeer/) or download the [latest release](https://github.com/dilveersingh/panepeer/releases/latest).
 
 ## FAQ
 

@@ -11,6 +11,11 @@ license = "MIT"
 requires-python = ">=3.9"
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/dilveersingh/panepeer"
+Documentation = "https://dilveersingh.github.io/panepeer/"
+Issues = "https://github.com/dilveersingh/panepeer/issues"
+
 [project.scripts]
 panepeer = "panepeer.cli:main"
 agent-relay = "panepeer.cli:main"
