@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="20" role="img" aria-label="good first issues welcome">
+  <title>good first issues welcome</title>
+  <rect width="168" height="20" rx="3" fill="#65ebc3"/>
+  <path d="M3 0 H104 V20 H3 Q0 20 0 17 V3 Q0 0 3 0" fill="#52575d"/>
+  <g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">
+    <text x="52.0" y="14" fill="#fff">good first issues</text>
+    <text x="136.0" y="14" fill="#0c1728">welcome</text>
+  </g>
+</svg>

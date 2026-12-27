@@ -1,5 +1,5 @@
 include LICENSE *.md
-recursive-include docs *.gif *.md *.png *.html
+recursive-include docs *.gif *.md *.png *.svg *.html
 include .github/starters.json
 recursive-include .claude-plugin *.json *.png
 recursive-include hooks *.json
